@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Quản lý khách mời</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Be+Vietnam+Pro:wght@300;400;500&display=swap">
+<style>
+:root{--wine:#5A1117;--gold:#C9A24A;--gold-soft:#F3E6CC;--cream:#F8F4EE;--card:#FFFDF9;--ink:#3A332A;--muted:#857868;--line:#E9DFCF;--ok:#2F6B3F;--no:#9A3B2E;
+  --f-display:"Cormorant Garamond",Georgia,serif;--f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:300 15px/1.55 var(--f-body)}
+.wrap{max-width:960px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+h1{font:600 32px/1.1 var(--f-display);color:var(--wine);margin:0}
+h2{font:600 22px/1.2 var(--f-display);color:var(--wine);margin:36px 0 12px}
+.sub{color:var(--muted);margin:4px 0 20px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.tabs{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.tabs button{border:0;background:none;padding:9px 16px;font:500 13px var(--f-body);color:var(--muted);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--wine);color:#fff}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;border:1px solid var(--wine);color:var(--wine);background:var(--card);font:500 13px var(--f-body);text-decoration:none;cursor:pointer}
+.btn.solid{background:var(--wine);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font:600 30px/1 var(--f-display);color:var(--wine);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:680px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;font-size:12px;color:var(--muted);background:var(--gold-soft);position:sticky;top:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:500}
+.pill.yes{background:#E3EFE5;color:var(--ok)}.pill.no{background:#F6E3DF;color:var(--no)}
+.side{font-size:12px;color:var(--muted)}
+.wishes{display:grid;gap:8px}
+.wish{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.wish.hidden{opacity:.5}
+.wish p{margin:2px 0 0}
+.wish b{font-weight:500;color:var(--wine)}
+.wish button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:400 12px var(--f-body);cursor:pointer}
+.empty{color:var(--muted);padding:18px;text-align:center}
+.err{background:#F6E3DF;color:var(--no);padding:12px 14px;border-radius:10px;margin-top:16px}
+@media (max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Khách mời · Văn Định &amp; Phương Huệ</h1>
+  <p class="sub" id="updated">Đang tải…</p>
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="Lọc theo bên">
+      <button type="button" data-side="all" aria-pressed="true">Tất cả</button>
+      <button type="button" data-side="nha-gai" aria-pressed="false">Nhà gái</button>
+      <button type="button" data-side="nha-trai" aria-pressed="false">Nhà trai</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" type="button" id="reload">Tải lại</button>
+      <a class="btn solid" id="export" href="/api/admin/export?side=all">Tải file Excel</a>
+    </div>
+  </div>
+  <div class="err" id="err" hidden></div>
+  <div class="stats">
+    <div class="stat"><b id="s-total">0</b><span>Lượt phản hồi</span></div>
+    <div class="stat"><b id="s-yes">0</b><span>Lượt sẽ đến</span></div>
+    <div class="stat"><b id="s-guests">0</b><span>Tổng số khách sẽ đến</span></div>
+    <div class="stat"><b id="s-no">0</b><span>Không đến được</span></div>
+  </div>
+
+  <h2>Xác nhận tham dự</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Họ tên</th><th>Bên</th><th>Tham dự</th><th class="num">Số người</th><th>Điện thoại</th><th>Lời nhắn</th><th>Lúc gửi</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <h2>Lời chúc</h2>
+  <p class="sub" style="margin-top:-6px">Bấm "Ẩn" để lời chúc không hiện trên thiệp nữa.</p>
+  <div class="wishes" id="wishes"></div>
+</div>
+<script>
+(function(){
+  var data={rsvp:[],wishes:[]}, side='all';
+  var LABEL={'nha-gai':'Nhà gái','nha-trai':'Nhà trai'};
+  function t(iso){try{return new Date(iso).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});}catch(e){return iso;}}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+  function render(){
+    var rs=data.rsvp.filter(function(r){return side==='all'||r.side===side;});
+    var yes=rs.filter(function(r){return r.attend;});
+    document.getElementById('s-total').textContent=rs.length;
+    document.getElementById('s-yes').textContent=yes.length;
+    document.getElementById('s-guests').textContent=yes.reduce(function(a,r){return a+(r.guests||0);},0);
+    document.getElementById('s-no').textContent=rs.length-yes.length;
+    var tb=document.getElementById('rows'); tb.textContent='';
+    if(!rs.length){var tr=el('tr');var td=el('td','empty','Chưa có ai phản hồi.');td.colSpan=7;tr.appendChild(td);tb.appendChild(tr);}
+    rs.forEach(function(r){
+      var tr=el('tr');
+      tr.appendChild(el('td',null,r.name));
+      tr.appendChild(el('td','side',LABEL[r.side]||r.side));
+      var td=el('td');td.appendChild(el('span','pill '+(r.attend?'yes':'no'),r.attend?'Sẽ đến':'Không đến'));tr.appendChild(td);
+      tr.appendChild(el('td','num',r.attend?r.guests:'–'));
+      tr.appendChild(el('td',null,r.phone||''));
+      tr.appendChild(el('td',null,r.note||''));
+      tr.appendChild(el('td','side',t(r.updated_at||r.created_at)));
+      tb.appendChild(tr);
+    });
+    var wl=document.getElementById('wishes'); wl.textContent='';
+    var ws=data.wishes.filter(function(w){return side==='all'||w.side===side;});
+    if(!ws.length) wl.appendChild(el('div','empty','Chưa có lời chúc nào.'));
+    ws.forEach(function(w){
+      var d=el('div','wish'+(w.hidden?' hidden':''));
+      var body=el('div');var head=el('div');head.appendChild(el('b',null,w.name));head.appendChild(document.createTextNode(' · '));head.appendChild(el('span','side',(LABEL[w.side]||w.side)+' · '+t(w.created_at)));
+      body.appendChild(head);body.appendChild(el('p',null,w.message));d.appendChild(body);
+      var b=el('button',null,w.hidden?'Hiện lại':'Ẩn');b.type='button';
+      b.addEventListener('click',function(){b.disabled=true;
+        fetch('/api/admin/wishes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:w.id,hidden:!w.hidden})})
+          .then(function(r){if(!r.ok)throw 0;w.hidden=w.hidden?0:1;render();}).catch(function(){b.disabled=false;showErr('Chưa đổi được, thử lại nhé.');});});
+      d.appendChild(b);wl.appendChild(d);
+    });
+    document.getElementById('export').href='/api/admin/export?side='+side;
+  }
+  function showErr(m){var e=document.getElementById('err');e.textContent=m;e.hidden=false;}
+  function load(){
+    document.getElementById('err').hidden=true;
+    fetch('/api/admin/data',{cache:'no-store'}).then(function(r){if(!r.ok)return r.text().then(function(x){throw x||r.status;});return r.json();})
+      .then(function(d){data=d;render();document.getElementById('updated').textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});})
+      .catch(function(m){showErr('Không tải được dữ liệu: '+m);document.getElementById('updated').textContent='';});
+  }
+  [].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.addEventListener('click',function(){side=b.dataset.side;[].forEach.call(document.querySelectorAll('.tabs button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});render();});});
+  document.getElementById('reload').addEventListener('click',load);
+  load();
+})();
+</script>
+</body>
+</html>
