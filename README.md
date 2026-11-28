@@ -42,7 +42,7 @@ Sau đó mỗi lần có commit mới trên nhánh `main`, Cloudflare tự cập
 
 ## Lưu ý
 
-- Ảnh xem trước khi gửi link (`og:image`) đang trỏ tới `https://thiep-cuoi-2v6.pages.dev`. Nếu Cloudflare đặt tên miền khác (ví dụ `thiep-cuoi-abc.pages.dev`) hoặc dùng tên miền riêng, cần sửa lại địa chỉ này trong `public/index.html`, `public/nha-gai/index.html`, `public/nha-trai/index.html`.
+- Ảnh xem trước khi gửi link (`og:image`) đang trỏ tới `https://huevadinh.site`. Nếu Cloudflare đặt tên miền khác (ví dụ `thiep-cuoi-abc.pages.dev`) hoặc dùng tên miền riêng, cần sửa lại địa chỉ này trong `public/index.html`, `public/nha-gai/index.html`, `public/nha-trai/index.html`.
 - Trang admin dùng hộp đăng nhập của trình duyệt: tên đăng nhập gõ gì cũng được, chỉ cần đúng mật khẩu.
 
 ## Chạy thử trên máy
