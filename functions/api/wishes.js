@@ -21,7 +21,7 @@ export async function onRequestPost({ request, env }) {
   if (body.website) return json({ ok: true }); // honeypot: bots fill every field
   const side = body.side;
   const name = clean(body.name, 80);
-  const message = clean(body.message, 500);
+  const message = clean(body.message, 2000);
   if (!SIDES.includes(side) || !name || !message) return json({ error: 'Thiếu tên hoặc lời chúc' }, 400);
   await ensureSchema(env.DB);
   const row = await env.DB
