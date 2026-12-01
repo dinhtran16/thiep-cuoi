@@ -227,7 +227,20 @@ label{display:grid;gap:6px;font-size:12px;letter-spacing:.08em;color:var(--muted
 input,textarea{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
 input:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
 .wishes{display:grid;gap:10px;margin-top:18px}
-.wish{background:var(--card);border-left:3px solid var(--gold);border-radius:4px 10px 10px 4px;padding:10px 14px;font-size:14px}
+.wish{background:var(--card);border-left:3px solid var(--gold);border-radius:4px 10px 10px 4px;padding:10px 14px 8px;font-size:14px}
+.wish-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere}
+.wish.open .wish-t{display:block;-webkit-line-clamp:unset;line-clamp:none}
+.wish.long .wish-t{cursor:pointer}
+.wish-f{display:flex;align-items:center;justify-content:space-between;margin-top:6px;min-height:28px}
+.wish-more{background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--gold);cursor:pointer;visibility:hidden}
+.wish.long .wish-more{visibility:visible}
+.heart{position:relative;display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid rgba(201,106,122,.35);border-radius:99px;padding:3px 10px;font:inherit;font-size:13px;color:#C25A6E;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+.heart svg{width:15px;height:15px;transition:transform .15s}
+.heart.on svg path{fill:#E0607A}
+.heart:active svg{transform:scale(1.3)}
+.fly{position:absolute;left:12px;bottom:60%;width:16px;height:16px;pointer-events:none;animation:fly 1.1s ease-out forwards}
+@keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-70px) scale(1.25) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.fly{display:none}}
 .wish b{display:block;font-weight:500;color:var(--wine);font-size:13px}
 
 footer{padding-block:64px 96px;text-align:center;display:grid;gap:14px;justify-items:center}
@@ -608,14 +621,28 @@ footer p{max-width:32ch;color:var(--muted)}
   document.getElementById('rv-again').addEventListener('click',function(){rvd.hidden=true;rvf.hidden=false;});
   // guestbook: saved via /api/wishes, shown to everyone opening this invite
   var wl=document.getElementById('wishes'), gbf=document.getElementById('gb');
-  function addWish(name,msg,top){var w=document.createElement('div');w.className='wish';var b=document.createElement('b');b.textContent=name;w.appendChild(b);w.appendChild(document.createTextNode(msg));if(top)wl.insertBefore(w,wl.firstChild);else wl.appendChild(w);}
-  fetch('/api/wishes?side='+SIDE).then(function(r){return r.ok?r.json():{wishes:[]};}).then(function(d){(d.wishes||[]).forEach(function(x){addWish(x.name,x.message,false);});}).catch(function(){});
+  function addWish(name,msg,top,id,hearts){var w=document.createElement('div');w.className='wish';var b=document.createElement('b');b.textContent=name;w.appendChild(b);
+    var t=document.createElement('div');t.className='wish-t';t.textContent=msg;w.appendChild(t);
+    var f=document.createElement('div');f.className='wish-f';var more=document.createElement('button');more.type='button';more.className='wish-more';more.textContent='Xem thêm';f.appendChild(more);
+    var h=document.createElement('button');h.type='button';h.className='heart'+(hearts?' on':'');h.setAttribute('aria-label','Thả tim');h.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>'+(hearts||0)+'</span>';f.appendChild(h);w.appendChild(f);
+    if(top)wl.insertBefore(w,wl.firstChild);else wl.appendChild(w);
+    requestAnimationFrame(function(){if(t.scrollHeight>t.clientHeight+2)w.classList.add('long');});
+    function tog(){if(!w.classList.contains('long'))return;var o=w.classList.toggle('open');more.textContent=o?'Thu gọn':'Xem thêm';}
+    more.onclick=tog;t.onclick=tog;
+    var cnt=hearts||0,pend=0,timer=null,num=h.querySelector('span');
+    h.onclick=function(){cnt++;pend++;num.textContent=cnt;h.classList.add('on');
+      var k=1+Math.min(3,Math.floor(pend/4));for(var i=0;i<k;i++){var s=document.createElement('span');s.className='fly';s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'.replace('fill="none"','fill="#E0607A"');s.style.setProperty('--dx',(Math.random()*44-22)+'px');s.style.setProperty('--r',(Math.random()*40-20)+'deg');s.style.animationDelay=(i*.08)+'s';h.appendChild(s);setTimeout(function(x){return function(){x.remove();};}(s),1300);}
+      if(!id)return;clearTimeout(timer);timer=setTimeout(send,700);};
+    function send(){if(!pend)return;var n=Math.min(30,pend);pend-=n;fetch('/api/heart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,n:n})}).catch(function(){});if(pend)timer=setTimeout(send,300);}
+    window.addEventListener('pagehide',function(){if(pend&&id&&navigator.sendBeacon)navigator.sendBeacon('/api/heart',new Blob([JSON.stringify({id:id,n:Math.min(30,pend)})],{type:'application/json'}));pend=0;});
+  }
+  fetch('/api/wishes?side='+SIDE).then(function(r){return r.ok?r.json():{wishes:[]};}).then(function(d){(d.wishes||[]).forEach(function(x){addWish(x.name,x.message,false,x.id,x.hearts);});}).catch(function(){});
   gbf.addEventListener('submit',function(e){e.preventDefault();
     var m=document.getElementById('gb-msg'),n=document.getElementById('gb-name'),btn=gbf.querySelector('button[type=submit]');
     var name=n.value.trim(),msg=m.value.trim(); if(!name||!msg)return;
     btn.disabled=true;btn.textContent='Đang gửi...';
     fetch('/api/wishes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({side:SIDE,name:name,message:msg,website:''})})
-      .then(function(r){if(!r.ok)throw 0;addWish(name,msg,true);m.value='';n.value='';btn.textContent='Đã gửi, cảm ơn bạn!';setTimeout(function(){btn.textContent='Gửi lời chúc';btn.disabled=false;},2000);})
+      .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){addWish(name,msg,true,d&&d.id,0);m.value='';n.value='';btn.textContent='Đã gửi, cảm ơn bạn!';setTimeout(function(){btn.textContent='Gửi lời chúc';btn.disabled=false;},2000);})
       .catch(function(){btn.textContent='Chưa gửi được, thử lại nhé';btn.disabled=false;});
   });
 
